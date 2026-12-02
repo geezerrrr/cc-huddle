@@ -86,6 +86,7 @@ members:
       ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
       ANTHROPIC_AUTH_TOKEN: ${DEEPSEEK_API_KEY}
       ANTHROPIC_MODEL: deepseek-flash
+      CLAUDE_CODE_INLINE_TOOLS: "0"
 ```
 
 A member without `env` runs on your own Claude Code sign-in; one on another provider gets that provider's variables. `${VAR}` is read from your environment, so keys stay out of the file. A role is just a name, and your team's principles for it can go in `roles/<role>.md`. Effort, permissions and full provider setups are in [docs/configuration.md](docs/configuration.md).

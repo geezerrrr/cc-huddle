@@ -30,6 +30,7 @@ members:
       ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
       ANTHROPIC_AUTH_TOKEN: ${DEEPSEEK_API_KEY}
       ANTHROPIC_MODEL: deepseek-flash
+      CLAUDE_CODE_INLINE_TOOLS: "0"
     settings:
       permissions:
         deny: ["Bash"]
@@ -57,7 +58,10 @@ members:
       CLAUDE_CODE_SUBAGENT_MODEL: deepseek-flash
       CLAUDE_CODE_EFFORT_LEVEL: max
       CLAUDE_CODE_AUTO_COMPACT_WINDOW: 786432
+      CLAUDE_CODE_INLINE_TOOLS: "0"
 ```
+
+The last line is cc-huddle's, not DeepSeek's. A meeting gives a member's session the tool for its turn (to raise a hand, to give the floor) partway through the conversation, and Claude Code writes such a tool into the conversation, which DeepSeek's API refuses: the meeting fails with `API Error: 422 … unknown variant tool_definition`. With `CLAUDE_CODE_INLINE_TOOLS: "0"`, Claude Code declares the tool the older way, which DeepSeek takes. Another provider that fails a meeting with the same error needs the same line.
 
 ## Roles
 
