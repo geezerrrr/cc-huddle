@@ -352,7 +352,7 @@ describe("Meetings", () => {
     );
     const meeting = meetings.start({ agenda: "x", size: "small", attendees: [] });
     await ended(meeting);
-    expect(meeting).toMatchObject({ status: "failed", error: "API Error: 529" });
+    expect(meeting).toMatchObject({ status: "failed", error: "glm: API Error: 529" });
     scripted();
     meetings.resume(meeting.id);
     await ended(meeting);
@@ -370,6 +370,26 @@ describe("Meetings", () => {
         ([a]) => a.prompt.includes("Everyone now gives") && a.options.model === "glm/readOnly",
       );
     expect(round?.[0].options.resume).toBe("glm/readOnly#1");
+  });
+
+  it("fail with the error of the turn that failed, not of one it stopped", async () => {
+    scripted();
+    const original = vi.mocked(askOnce).getMockImplementation();
+    vi.mocked(askOnce).mockImplementation((ask) => {
+      if (!ask.prompt.includes("first judgment"))
+        return original?.(ask) ?? Promise.reject(new Error("no script"));
+      // The host, first to give one, is still at it when the other's fails and stops it.
+      if (ask.options.model === "glm/readOnly")
+        return new Promise((_, reject) => {
+          ask.signal.addEventListener("abort", () => {
+            reject(new Error("Claude Code process aborted by user"));
+          });
+        });
+      return Promise.reject(new Error("API Error: 422"));
+    });
+    const meeting = meetings.start({ agenda: "x", size: "small", attendees: [] });
+    await ended(meeting);
+    expect(meeting).toMatchObject({ status: "failed", error: "sonnet: API Error: 422" });
   });
 
   it("are cancelled when stopped, and after a restart", async () => {
