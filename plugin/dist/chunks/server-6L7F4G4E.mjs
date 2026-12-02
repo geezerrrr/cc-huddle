@@ -9522,7 +9522,11 @@ var MeetingRun = class {
     this.meeting.seats = void 0;
     return plan;
   }
-  /** One exchange in this member's session for the meeting, which goes on across all their turns. */
+  /**
+   * One exchange in this member's session for the meeting, which goes on
+   * across all their turns. Throws why it failed, naming them: several speak
+   * at a meeting, each on their own provider.
+   */
   async ask(member, prompt, turn = {}) {
     const { core, meeting: meeting2 } = this;
     const heard = turn.heard ?? meeting2.turns.length;
@@ -9544,6 +9548,8 @@ var MeetingRun = class {
         spend(core.state, member.name, tokens);
       },
       ...turn.listener && { listener: turn.listener }
+    }).catch((error) => {
+      throw new Error(`${member.name}: ${errorText(error)}`, { cause: error });
     });
     meeting2.seats = { ...meeting2.seats, [member.name]: { session: reply.session, heard } };
     return reply;
@@ -9599,22 +9605,26 @@ var MeetingRun = class {
       "answer"
     );
   }
-  /** Each of `who` at once, doing `what` meanwhile: one failing stops the others, and fails the lot. */
+  /**
+   * Each of `who` at once, doing `what` meanwhile: the first to fail stops
+   * the others, and fails the lot with its own error, not one of the stops it
+   * caused.
+   */
   async allAtOnce(who, what, each) {
     this.now.together = what;
     const stop = new AbortController();
     const together = AbortSignal.any([this.signal, stop.signal]);
-    const settled = await Promise.allSettled(
+    const failed = [];
+    await Promise.all(
       who.map(
         (member) => each(member, together).catch((error) => {
+          failed.push(error);
           stop.abort();
-          throw error;
         })
       )
     );
     this.now.together = void 0;
-    const failed = settled.find((r) => r.status === "rejected");
-    if (failed) throw failed.reason;
+    if (failed.length) throw failed[0];
   }
   /** Those who may speak next each decide whether to. */
   weigh(who) {
@@ -9996,6 +10006,7 @@ members:
 #       ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
 #       ANTHROPIC_AUTH_TOKEN: \${DEEPSEEK_API_KEY}
 #       ANTHROPIC_MODEL: deepseek-flash
+#       CLAUDE_CODE_INLINE_TOOLS: "0"   # DeepSeek refuses the tools a meeting adds partway otherwise
 `,
   [path2.join("roles", "developer.md")]: `<!--
 A role file: what your team keeps to in this role, its own conventions and
