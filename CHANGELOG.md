@@ -4,6 +4,10 @@ All notable changes to cc-huddle are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+
+- A meeting that fails names the member whose turn failed it, and where several take their turns at once, gives the error that stopped the others instead of one of the stops it caused.
+
 ## [0.1.3] - 2026-11-24
 
 ### Fixed
