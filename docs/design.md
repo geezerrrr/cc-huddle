@@ -146,6 +146,8 @@ The meeting presupposes no way of dividing the work. Each member's first judgmen
 - **The plan.** Subtasks follow what each piece needs from another: a subtask depends only on those whose results it uses, and nothing is made sequential that can run at once. Each subtask carries a fixed cost (a review, a merge), so the plan splits work only where its parts run at once or belong to different members. No task comes for you to accept: which ones you accept yourself is yours to tick in review (§7.1).
 - **A plan that can't run.** One the scheduler can't carry out (no task, a task with no subtask, a key missing or used twice, a dependency on a key it doesn't have, dependencies that loop) goes back to the host in their session, saying why, to write again; a second that can't fails the meeting, saying why. The engine fixes nothing in it. A plan you change is refused the same way (§7.3).
 
+A turn that fails fails the meeting with its error, naming whose turn it was: the attendees may each be on a provider of their own. Where turns are taken at once (the first judgments, who speaks next being weighed), the first to fail stops the others, and the meeting's error is its own, not that of a turn it stopped.
+
 A meeting that stopped before its plan (failed, cancelled) can go on; one whose plan you dropped can't, and its goal closes (§4.1). Who speaks, whether the plan is being written, the first judgments being formed, who speaks next being weighed, and the hands up are what is under way: the meeting's owner keeps them while it runs, and they aren't in the state.
 
 Each attendee keeps one session for the whole meeting, in the goal's worktree. An approved plan's document is saved in the goal's folder, and the first run of each of its subtasks gets it in its brief, since members work in their worktrees and not in the data folder.
@@ -253,9 +255,12 @@ members:
       ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
       ANTHROPIC_AUTH_TOKEN: ${DEEPSEEK_API_KEY}
       ANTHROPIC_MODEL: deepseek-flash
+      CLAUDE_CODE_INLINE_TOOLS: "0"
 ```
 
 `env` is written as in `.mcp.json`, and takes any variable Claude Code reads: `${VAR}` and `${VAR:-default}` are filled in from the environment cc-huddle runs in, so keys stay out of the files. A member without `env` runs on your own Claude Code sign-in. A member's `settings` go over the team's, as a scope above it.
+
+A meeting gives a member's session its tool for the turn (`raise_hand`, `give_floor`) partway through the conversation. Claude Code writes such a tool into the conversation as a `tool_definition` block, which DeepSeek's API refuses; `CLAUDE_CODE_INLINE_TOOLS: "0"` has it declare the tool in the request's tools instead (§10). A provider that refuses it the same way needs the same.
 
 A role is a name: the angle its members see the work from, at the meeting and in their work. cc-huddle ships no roles and gives none duties. A role may have a Markdown file in `roles/`, named by its file, for the principles a team keeps for that role (its own conventions, what it never does), which every member in it reads, and optionally a `title` in front matter, the file's name when there is none. A role with no file is its name alone. What the whole team works by belongs in the repository's `CLAUDE.md`, which every member loads.
 
@@ -348,6 +353,11 @@ Checked on Claude Code 2.1.322 and Agent SDK 0.3.322, with a probe plugin and a 
 - `$.mcp.call` runs as a tool call: a PreToolUse and a PostToolUse hook in your settings run around each one (79 of each in 40 s of the pane's old 500 ms poll). `$.http.fetch` over a Unix socket runs none; the pane's poll there takes 1 to 4 ms.
 - Claude Code refreshes a server's tools on `notifications/tools/list_changed`, so the member names in the tools follow the team as it is read.
 - Loaded with `--plugin-dir` against the mock: the first start installs the dependencies and connects in about 5 s, later ones at once; the band, `/huddle`, `/huddle status`, the pane and the SessionStart context all show the team as its state file has it.
+
+Checked on Claude Code 2.1.334 against DeepSeek's Anthropic API, with a session resumed with a meeting's tool as a meeting resumes it:
+
+- Claude Code sends a tool a resumed session gains as a `tool_definition` block in the conversation (betas `inline-tools-2026-09-15` and `mid-conversation-tool-changes-2026-07-01`). DeepSeek refuses the request (422, `unknown variant tool_definition, expected tool_reference`). Claude Code falls back on a refusal only in the Anthropic API's own words, so the turn fails.
+- With `CLAUDE_CODE_INLINE_TOOLS=0` in the member's environment, or `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1`, which turns off more, the tool is declared in the request's tools, and the turn calls it.
 
 Left:
 

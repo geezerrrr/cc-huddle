@@ -244,6 +244,7 @@ members:
 #       ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
 #       ANTHROPIC_AUTH_TOKEN: \${DEEPSEEK_API_KEY}
 #       ANTHROPIC_MODEL: deepseek-flash
+#       CLAUDE_CODE_INLINE_TOOLS: "0"   # DeepSeek refuses the tools a meeting adds partway otherwise
 `,
   [path.join("roles", "developer.md")]: `<!--
 A role file: what your team keeps to in this role, its own conventions and

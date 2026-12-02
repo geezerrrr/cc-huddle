@@ -9,6 +9,7 @@
  */
 import { tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
+import { errorText } from "../shared/errors.ts";
 import { toolText } from "../shared/text.ts";
 import { spend, type Core } from "./core.ts";
 import { hostPlanSchema, hostWritten, planFaults, soundPlan } from "./plan.ts";
@@ -209,7 +210,11 @@ export class MeetingRun {
     return plan;
   }
 
-  /** One exchange in this member's session for the meeting, which goes on across all their turns. */
+  /**
+   * One exchange in this member's session for the meeting, which goes on
+   * across all their turns. Throws why it failed, naming them: several speak
+   * at a meeting, each on their own provider.
+   */
   private async ask(member: Member, prompt: string, turn: Exchange = {}): Promise<Reply> {
     const { core, meeting } = this;
     const heard = turn.heard ?? meeting.turns.length;
@@ -231,6 +236,8 @@ export class MeetingRun {
         spend(core.state, member.name, tokens);
       },
       ...(turn.listener && { listener: turn.listener }),
+    }).catch((error: unknown) => {
+      throw new Error(`${member.name}: ${errorText(error)}`, { cause: error });
     });
     meeting.seats = { ...meeting.seats, [member.name]: { session: reply.session, heard } };
     return reply;
@@ -296,7 +303,11 @@ export class MeetingRun {
     );
   }
 
-  /** Each of `who` at once, doing `what` meanwhile: one failing stops the others, and fails the lot. */
+  /**
+   * Each of `who` at once, doing `what` meanwhile: the first to fail stops
+   * the others, and fails the lot with its own error, not one of the stops it
+   * caused.
+   */
   private async allAtOnce(
     who: Member[],
     what: NonNullable<MeetingNow["together"]>,
@@ -305,17 +316,17 @@ export class MeetingRun {
     this.now.together = what;
     const stop = new AbortController();
     const together = AbortSignal.any([this.signal, stop.signal]);
-    const settled = await Promise.allSettled(
+    const failed: unknown[] = [];
+    await Promise.all(
       who.map((member) =>
         each(member, together).catch((error: unknown) => {
+          failed.push(error);
           stop.abort();
-          throw error;
         }),
       ),
     );
     this.now.together = undefined;
-    const failed = settled.find((r) => r.status === "rejected");
-    if (failed) throw failed.reason;
+    if (failed.length) throw failed[0];
   }
 
   /** Those who may speak next each decide whether to. */
